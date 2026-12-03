@@ -22,6 +22,7 @@ a.discord{display:block;margin-top:10px;text-align:center;padding:10px;border-ra
 .testa{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}#apri{display:none;margin:0;flex:none}
 .chiuso #corpo{display:none}
 @media(max-width:600px){#pannello{width:calc(100% - 20px);max-height:60%;padding:8px 10px}#apri{display:block}h1{font-size:16px}.sotto{font-size:11px}}
+.cl{border-radius:50%;color:#0d1020;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 0 10px rgba(0,0,0,.7);cursor:pointer}
 .leaflet-popup-content-wrapper{background:#161a30;color:#fff;border:1px solid var(--rosa)}.leaflet-popup-tip{background:#161a30}
 </style></head><body>
 <div id="mappa"></div>
@@ -48,24 +49,37 @@ const isola=L.latLngBounds(ll(650,7250),ll(5150,650));
 if(innerWidth>900){const z=Math.min(7,Math.round((5+Math.log2((innerWidth-300)/4500))*4)/4);map.setView(ll(2900,3500),z,{animate:false});map.panBy([-145,0],{animate:false});}
 else map.fitBounds(isola,{paddingTopLeft:[6,innerWidth>600?6:80],paddingBottomRight:[6,6]});map.setMaxBounds(bordi.pad(.3));
 Promise.all([fetch('gruppi.json').then(r=>r.json()),fetch('punti.json').then(r=>r.json())]).then(([G,P])=>{
- const strati={},conta={};
- for(const g in G){strati[g]=L.layerGroup();conta[g]=0}
- const tutti=[];
- P.forEach(([g,c,n,x,y])=>{conta[g]++;
-  const m=L.circleMarker(ll(x,y),{radius:raggio(),color:'#000',weight:1,fillColor:G[g][1],fillOpacity:.95});
-  m.bindPopup(`<b>${n}</b><br><small>${G[g][0]}</small>`);m._t=(n+' '+c+' '+G[g][0]).toLowerCase();m._g=g;
-  strati[g].addLayer(m);tutti.push(m)});
- map.on('zoomend',()=>{const r=raggio();tutti.forEach(m=>m.setRadius(r))});
+ const conta={},attivo={},tutti=[];
+ for(const g in G){conta[g]=0;attivo[g]=!!G[g][2]}
+ P.forEach(([g,c,n,x,y])=>{conta[g]++;tutti.push({g,n,x,y,t:(n+' '+c+' '+G[g][0]).toLowerCase(),ll:ll(x,y)})});
+ const vista=L.layerGroup().addTo(map);let aperto=null;
+ function rendi(){
+  vista.clearLayers();const z=map.getZoom(),R=raggio(),cella=z>=5.5?0:44,B=map.getBounds().pad(.15),celle=new Map();
+  for(const p of tutti){if(!attivo[p.g]||!B.contains(p.ll))continue;
+   if(!cella){punto(p,R);continue}
+   const pt=map.latLngToLayerPoint(p.ll),k=Math.floor(pt.x/cella)+'_'+Math.floor(pt.y/cella);
+   (celle.get(k)||celle.set(k,[]).get(k)).push(p)}
+  for(const l of celle.values()){
+   if(l.length<3){l.forEach(p=>punto(p,R));continue}
+   const cnt={};l.forEach(p=>cnt[p.g]=(cnt[p.g]||0)+1);const dom=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+   const lat=l.reduce((s,p)=>s+p.ll.lat,0)/l.length,lng=l.reduce((s,p)=>s+p.ll.lng,0)/l.length,n=l.length,d=n<10?30:n<100?36:44;
+   const m=L.marker([lat,lng],{icon:L.divIcon({html:`<div class="cl" style="width:${d}px;height:${d}px;background:${G[dom][1]}">${n}</div>`,className:'',iconSize:[d,d]})});
+   m.on('click',()=>map.fitBounds(L.latLngBounds(l.map(p=>p.ll)).pad(.4),{maxZoom:6}));vista.addLayer(m)}
+  if(aperto)aperto.addTo(vista)}
+ function punto(p,R){const m=L.circleMarker(p.ll,{radius:R,color:'#000',weight:1,fillColor:G[p.g][1],fillOpacity:.95});
+  m.bindPopup(`<b>${p.n}</b><br><small>${G[p.g][0]}</small>`);vista.addLayer(m)}
+ map.on('zoomend moveend',rendi);
  const box=document.getElementById('filtri'),spunte={};
  for(const g in G){const r=document.createElement('label');r.className='riga';
   r.innerHTML=`<input type="checkbox"><span class="pall" style="background:${G[g][1]}"></span>${G[g][0]}<span class="n">${conta[g]}</span>`;
-  const cb=r.querySelector('input');cb.checked=!!G[g][2];spunte[g]=cb;
-  const ap=()=>cb.checked?strati[g].addTo(map):map.removeLayer(strati[g]);ap();cb.onchange=ap;box.appendChild(r)}
- const imp=v=>{for(const g in spunte){spunte[g].checked=v;spunte[g].onchange()}};
+  const cb=r.querySelector('input');cb.checked=attivo[g];spunte[g]=cb;cb.onchange=()=>{attivo[g]=cb.checked;rendi()};box.appendChild(r)}
+ const imp=v=>{for(const g in spunte){spunte[g].checked=v;attivo[g]=v}rendi()};
  document.getElementById('tutti').onclick=()=>imp(true);document.getElementById('nessuno').onclick=()=>imp(false);
  document.getElementById('cerca').oninput=e=>{const q=e.target.value.trim().toLowerCase();if(q.length<3)return;
-  const t=tutti.filter(m=>m._t.includes(q));if(!t.length)return;
-  t.forEach(m=>{if(!map.hasLayer(strati[m._g]))strati[m._g].addTo(map),spunte[m._g].checked=true});
-  map.fitBounds(L.latLngBounds(t.map(m=>m.getLatLng())).pad(.3),{maxZoom:6});if(t.length<=3)t[0].openPopup()};
+  const t=tutti.filter(p=>p.t.includes(q));if(!t.length)return;
+  t.forEach(p=>{attivo[p.g]=true;spunte[p.g].checked=true});
+  map.fitBounds(L.latLngBounds(t.map(p=>p.ll)).pad(.3),{maxZoom:6});rendi();
+  if(t.length<=3){aperto=null;L.popup().setLatLng(t[0].ll).setContent(`<b>${t[0].n}</b><br><small>${G[t[0].g][0]}</small>`).openOn(map)}};
+ rendi();
 });
 </script></body></html>
