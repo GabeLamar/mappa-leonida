@@ -7,8 +7,8 @@
 <style>
 :root{--rosa:#ff2e93;--ciano:#00e5ff;--sfondo:#0d1020}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--sfondo);color:#fff;font-family:system-ui,sans-serif}
-#mappa{position:absolute;inset:0;background:#121826}
-.leaflet-container{background:#121826}
+#mappa{position:absolute;inset:0;background:#0d1020 url(sfondo.jpg) center/cover no-repeat}
+.leaflet-container{background:transparent}
 #pannello{position:absolute;z-index:1000;top:10px;left:10px;width:270px;max-height:calc(100% - 20px);overflow:auto;background:rgba(13,16,32,.93);border:2px solid var(--rosa);border-radius:14px;box-shadow:0 0 22px rgba(255,46,147,.55);padding:12px}
 h1{margin:0 0 2px;font-size:19px;letter-spacing:.5px;background:linear-gradient(90deg,var(--rosa),#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sotto{font-size:12px;opacity:.75;margin-bottom:8px}
@@ -33,7 +33,7 @@ a.discord{display:block;margin-top:10px;text-align:center;padding:10px;border-ra
  <button class="btn" id="tutti">Accendi tutto</button><button class="btn" id="nessuno">Spegni tutto</button>
  <a class="discord" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener">Entra nel Discord: guide e trucchi in italiano</a>
  <div class="qrbox"><a href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener"><img src="qr-discord.png" alt="QR del Discord GTA 6 Italia" width="96" height="96"></a><div><a class="link" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener">discord.gg/fwnZbmVbs2</a><div class="sotto">Inquadra il QR o tocca il link</div></div></div>
-<div class="sotto" style="margin-top:8px;font-size:11px">Dati dei punti: gtadb.org e collaboratori, licenza CC BY 4.0.</div>
+<div class="sotto" style="margin-top:6px;font-size:8px;opacity:.5;line-height:1.2">Dati dei punti: gtadb.org e collaboratori, licenza CC BY 4.0.</div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
