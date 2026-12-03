@@ -39,6 +39,7 @@ const pan=document.getElementById('pannello');if(innerWidth<=600)pan.classList.a
 document.getElementById('apri').onclick=()=>{pan.classList.toggle('chiuso');document.getElementById('apri').textContent=pan.classList.contains('chiuso')?'Filtri ▾':'Chiudi ▴'};
 const map=L.map('mappa',{crs:L.CRS.Simple,minZoom:0,maxZoom:7,zoomSnap:.25,preferCanvas:true,attributionControl:false});
 const ll=(x,y)=>map.unproject([x,y],NAT);
+const raggio=()=>Math.max(2,Math.min(7,1.2+map.getZoom()*1.3));
 const bordi=L.latLngBounds(ll(0,7900),ll(5775,0));
 L.tileLayer('tiles/{z}/{x}/{y}.jpg',{minZoom:0,maxZoom:7,maxNativeZoom:NAT,noWrap:true,bounds:bordi}).addTo(map);
 map.fitBounds(bordi);map.setMaxBounds(bordi.pad(.3));
@@ -47,9 +48,10 @@ Promise.all([fetch('gruppi.json').then(r=>r.json()),fetch('punti.json').then(r=>
  for(const g in G){strati[g]=L.layerGroup();conta[g]=0}
  const tutti=[];
  P.forEach(([g,c,n,x,y])=>{conta[g]++;
-  const m=L.circleMarker(ll(x,y),{radius:5,color:'#000',weight:1,fillColor:G[g][1],fillOpacity:.95});
+  const m=L.circleMarker(ll(x,y),{radius:raggio(),color:'#000',weight:1,fillColor:G[g][1],fillOpacity:.95});
   m.bindPopup(`<b>${n}</b><br><small>${G[g][0]}</small>`);m._t=(n+' '+c+' '+G[g][0]).toLowerCase();m._g=g;
   strati[g].addLayer(m);tutti.push(m)});
+ map.on('zoomend',()=>{const r=raggio();tutti.forEach(m=>m.setRadius(r))});
  const box=document.getElementById('filtri'),spunte={};
  for(const g in G){const r=document.createElement('label');r.className='riga';
   r.innerHTML=`<input type="checkbox"><span class="pall" style="background:${G[g][1]}"></span>${G[g][0]}<span class="n">${conta[g]}</span>`;
