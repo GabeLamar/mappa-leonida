@@ -25,6 +25,13 @@ a.discord{display:block;margin-top:10px;text-align:center;padding:10px;border-ra
 @media(max-width:600px){#pannello{width:calc(100% - 20px);max-height:60%;padding:8px 10px}#apri{display:block}h1{font-size:16px}.sotto{font-size:11px}}
 .cl{border-radius:50%;color:#0d1020;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 0 10px rgba(0,0,0,.7);cursor:pointer}
 .leaflet-popup-content-wrapper{background:#161a30;color:#fff;border:1px solid var(--rosa)}.leaflet-popup-tip{background:#161a30}
+.segn{position:absolute;z-index:1100;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:12px}
+.segn.on{display:flex}
+.segn .sc{width:100%;max-width:420px;max-height:92%;overflow:auto;background:#161a30;border:2px solid var(--rosa);border-radius:14px;padding:14px}
+.segn h2{margin:0 0 6px;font-size:17px}.segn label{display:block;font-size:12px;opacity:.85;margin:8px 0 3px}
+.segn input,.segn select,.segn textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #3a4160;background:#0d1020;color:#fff;font:inherit}
+.segn textarea{min-height:60px}.segn .pos{font-size:12px;color:var(--ciano);margin-top:6px}.btn.ok{background:var(--rosa)}
+body.scegli #mappa{cursor:crosshair}body.scegli .leaflet-marker-pane *,body.scegli .leaflet-overlay-pane *{pointer-events:none!important}body.scegli .segn{display:none}
 </style></head><body>
 <div id="mappa"></div>
 <div id="pannello">
@@ -32,15 +39,23 @@ a.discord{display:block;margin-top:10px;text-align:center;padding:10px;border-ra
  <input type="search" id="cerca" placeholder="">
  <div id="filtri"></div>
  <button class="btn" id="tutti"></button><button class="btn" id="nessuno"></button>
+ <button class="btn ok" id="segnala"></button>
  <a class="discord" id="t-disc" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener"></a>
  <div class="qrbox"><a href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener"><img src="qr-discord.png" alt="QR del Discord GTA 6 Italia" width="96" height="96"></a><div><a class="link" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener">discord.gg/fwnZbmVbs2</a><div class="sotto" id="t-qr"></div></div></div>
 <div class="sotto" id="t-copy" style="margin-top:6px;font-size:8px;opacity:.5;line-height:1.2"></div>
 </div></div>
+<div class="segn" id="segn"><div class="sc"><h2 id="s-tit"></h2><div class="sotto" id="s-int"></div>
+ <label id="s-ln"></label><input id="s-nome" maxlength="80"><label id="s-lt"></label><select id="s-tipo"></select>
+ <label id="s-lp"></label><button class="btn" id="s-scegli"></button><div class="pos" id="s-pos"></div>
+ <label id="s-lo"></label><textarea id="s-note" maxlength="300"></textarea><label id="s-lr"></label><input id="s-prova" maxlength="200">
+ <div style="margin-top:10px"><button class="btn ok" id="s-gen"></button><button class="btn" id="s-chiudi"></button></div>
+ <label id="s-lm" style="display:none"></label><textarea id="s-out" readonly style="display:none;min-height:130px"></textarea>
+ <div id="s-dopo" style="display:none"><button class="btn ok" id="s-copia"></button><a class="discord" id="s-disc" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener"></a><div class="sotto" id="s-fine" style="margin-top:6px"></div></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const NAT=5;
-const TXT={it:{h1:'MAPPA DI LEONIDA',sotto:'GTA 6 Italia · mappa interattiva in italiano',cerca:'Cerca (es. Infernus, bar, Vice City)…',tutti:'Accendi tutto',nessuno:'Spegni tutto',disc:'Entra nel Discord: guide e trucchi in italiano',qr:'Inquadra il QR o tocca il link',copy:'© GTA 6 Italia · Dati dei punti: gtadb.org e collaboratori, licenza CC BY 4.0.',apri:'Filtri ▾',chiudi:'Chiudi ▴',title:'Mappa di Leonida – GTA 6 Italia',alt:'QR del Discord GTA 6 Italia'},
-en:{h1:'LEONIDA MAP',sotto:'GTA 6 Italia · interactive map in English',cerca:'Search (e.g. Infernus, bar, Vice City)…',tutti:'Show all',nessuno:'Hide all',disc:'Join our Discord: guides and tips',qr:'Scan the QR or tap the link',copy:'© GTA 6 Italia · Point data: gtadb.org and contributors, CC BY 4.0 licence.',apri:'Filters ▾',chiudi:'Close ▴',title:'Leonida Map – GTA 6 Italia',alt:'QR code for the GTA 6 Italia Discord'}};
+const TXT={it:{h1:'MAPPA DI LEONIDA',sotto:'GTA 6 Italia · mappa interattiva in italiano',cerca:'Cerca (es. Infernus, bar, Vice City)…',tutti:'Accendi tutto',nessuno:'Spegni tutto',disc:'Entra nel Discord: guide e trucchi in italiano',qr:'Inquadra il QR o tocca il link',copy:'© GTA 6 Italia · Dati dei punti: gtadb.org e collaboratori, licenza CC BY 4.0.',apri:'Filtri ▾',chiudi:'Chiudi ▴',title:'Mappa di Leonida – GTA 6 Italia',alt:'QR del Discord GTA 6 Italia',seg:'📍 Segnala un punto',stit:'Segnala un punto',sint:'Hai trovato qualcosa che manca o è nel posto sbagliato? Compila, copia il messaggio e incollalo nel canale #mappa-di-leonida del Discord: lo controlliamo e, se è giusto, lo aggiungiamo.',sn:'Nome del punto',st:'Che cos’è',sp:'Posizione',sscegli:'Tocca la mappa per scegliere',spos0:'Nessuna posizione scelta',spos:'Posizione scelta',so:'Note (dove si trova, come si arriva)',sr:'Prova (link a un video o a una foto, facoltativo)',sgen:'Crea il messaggio',schiudi:'Chiudi',sm:'Il tuo messaggio',scopia:'Copia il messaggio',scopiato:'Copiato! ✅',sdisc:'Apri il Discord e incollalo in #mappa-di-leonida',sfine:'Incolla il messaggio nel canale #mappa-di-leonida.',snome:'Scrivi il nome e scegli la posizione sulla mappa.',sint2:'SEGNALAZIONE PUNTO',smn:'Nome',smt:'Tipo',smp:'Posizione',smo:'Note',smr:'Prova'},
+en:{h1:'LEONIDA MAP',sotto:'GTA 6 Italia · interactive map in English',cerca:'Search (e.g. Infernus, bar, Vice City)…',tutti:'Show all',nessuno:'Hide all',disc:'Join our Discord: guides and tips',qr:'Scan the QR or tap the link',copy:'© GTA 6 Italia · Point data: gtadb.org and contributors, CC BY 4.0 licence.',apri:'Filters ▾',chiudi:'Close ▴',title:'Leonida Map – GTA 6 Italia',alt:'QR code for the GTA 6 Italia Discord',seg:'📍 Report a point',stit:'Report a point',sint:'Found something missing or in the wrong place? Fill this in, copy the message and paste it in the #mappa-di-leonida channel on Discord: we check it and add it if it is right.',sn:'Name of the point',st:'What is it',sp:'Position',sscegli:'Tap the map to choose',spos0:'No position chosen',spos:'Position chosen',so:'Notes (where it is, how to get there)',sr:'Proof (link to a video or photo, optional)',sgen:'Create the message',schiudi:'Close',sm:'Your message',scopia:'Copy the message',scopiato:'Copied! ✅',sdisc:'Open Discord and paste it in #mappa-di-leonida',sfine:'Paste the message in the #mappa-di-leonida channel.',snome:'Write the name and pick the position on the map.',sint2:'POINT REPORT',smn:'Name',smt:'Type',smp:'Position',smo:'Notes',smr:'Proof'}};
 let LANG='it';try{const s=localStorage.getItem('lingua');if(s==='en'||s==='it')LANG=s}catch(e){}
 const pan=document.getElementById('pannello');if(innerWidth<=600)pan.classList.add('chiuso');
 const apriTxt=()=>{document.getElementById('apri').textContent=pan.classList.contains('chiuso')?TXT[LANG].apri:TXT[LANG].chiudi};
@@ -90,14 +105,32 @@ Promise.all([fetch('gruppi.json').then(r=>r.json()),fetch('punti.json').then(r=>
   t.forEach(p=>{attivo[p.g]=true;spunte[p.g].checked=true});
   map.fitBounds(L.latLngBounds(t.map(p=>p.ll)).pad(.3),{maxZoom:6});rendi();
   if(t.length<=3){aperto=null;L.popup().setLatLng(t[0].ll).setContent(`<b>${nome(t[0])}</b><br><small>${gl(t[0].g)}</small>`).openOn(map)}};
+ let scelto=null,mk=null;
  const metti=()=>{const T=TXT[LANG],$=i=>document.getElementById(i);
   document.documentElement.lang=LANG;document.title=T.title;
   $('t-h1').textContent=T.h1;$('t-sotto').textContent=T.sotto;$('cerca').placeholder=T.cerca;$('tutti').textContent=T.tutti;$('nessuno').textContent=T.nessuno;
   $('t-disc').textContent=T.disc;$('t-qr').textContent=T.qr;$('t-copy').textContent=T.copy;document.querySelector('.qrbox img').alt=T.alt;apriTxt();
   document.querySelectorAll('.lg').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
+  [['segnala','seg'],['s-tit','stit'],['s-int','sint'],['s-ln','sn'],['s-lt','st'],['s-lp','sp'],['s-scegli','sscegli'],['s-lo','so'],['s-lr','sr'],['s-gen','sgen'],['s-chiudi','schiudi'],['s-lm','sm'],['s-copia','scopia'],['s-disc','sdisc'],['s-fine','sfine']].forEach(([i,k])=>{$(i).textContent=T[k]});
+  const tp=$('s-tipo'),cur=tp.value;tp.innerHTML='';for(const g in G){const o=document.createElement('option');o.value=g;o.textContent=gl(g);tp.appendChild(o)}if(cur)tp.value=cur;
+  $('s-pos').textContent=scelto?T.spos+': '+scelto.x+', '+scelto.y:T.spos0;
   document.querySelectorAll('#filtri .riga').forEach((r,k)=>{r.querySelector('.et').textContent=gl(Object.keys(G)[k])});
   map.closePopup();rendi()};
  document.querySelectorAll('.lg').forEach(b=>b.onclick=()=>{LANG=b.dataset.l;try{localStorage.setItem('lingua',LANG)}catch(e){}metti()});
+ const $$=i=>document.getElementById(i);
+ $$('segnala').onclick=()=>{$$('segn').classList.add('on')};
+ $$('s-chiudi').onclick=()=>{$$('segn').classList.toggle('on',false)};
+ $$('s-scegli').onclick=()=>{$$('segn').classList.toggle('on',false);document.body.classList.add('scegli');if(innerWidth<=600)pan.classList.add('chiuso');apriTxt()};
+ map.on('click',e=>{if(!document.body.classList.contains('scegli'))return;
+  const pt=map.project(e.latlng,NAT);scelto={x:Math.round(pt.x),y:Math.round(pt.y)};
+  if(mk)map.removeLayer(mk);mk=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#ff2e93',fillOpacity:1}).addTo(map);
+  document.body.classList.toggle('scegli',false);$$('s-pos').textContent=TXT[LANG].spos+': '+scelto.x+', '+scelto.y;$$('segn').classList.add('on')});
+ $$('s-gen').onclick=()=>{const T=TXT[LANG],n=$$('s-nome').value.trim();
+  if(!n||!scelto){alert(T.snome);return}
+  const cl=s=>s.replace(/[@\n\r]+/g,' ').trim();
+  const t=['📍 '+T.sint2,T.smn+': '+cl(n),T.smt+': '+gl($$('s-tipo').value),T.smp+': '+scelto.x+', '+scelto.y,$$('s-note').value.trim()?T.smo+': '+cl($$('s-note').value):'',$$('s-prova').value.trim()?T.smr+': '+cl($$('s-prova').value):''].filter(Boolean).join('\n');
+  $$('s-out').value=t;$$('s-out').style.display=$$('s-lm').style.display='block';$$('s-dopo').style.display='block'};
+ $$('s-copia').onclick=()=>{const o=$$('s-out');o.select();try{navigator.clipboard.writeText(o.value)}catch(e){document.execCommand('copy')}$$('s-copia').textContent=TXT[LANG].scopiato};
  metti();
 });
 </script></body></html>
