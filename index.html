@@ -16,6 +16,7 @@ input[type=search]{width:100%;padding:8px 10px;border-radius:8px;border:1px soli
 .riga{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:14px;cursor:pointer;user-select:none}
 .riga .pall{width:12px;height:12px;border-radius:50%;flex:none}
 .riga .n{margin-left:auto;font-size:12px;opacity:.6}
+.qrbox{display:flex;align-items:center;gap:10px;margin-top:10px;background:#161a30;border:1px solid #3a4160;border-radius:10px;padding:8px}.qrbox img{display:block;border-radius:6px;background:#fff}.qrbox a.link{color:var(--ciano);font-weight:700;font-size:14px;word-break:break-all}
 .btn{display:inline-block;margin:6px 4px 0 0;padding:6px 10px;border-radius:8px;background:#232846;color:#fff;border:0;font-size:12px;cursor:pointer}
 a.discord{display:block;margin-top:10px;text-align:center;padding:10px;border-radius:10px;background:linear-gradient(90deg,#5865f2,var(--rosa));color:#fff;font-weight:700;text-decoration:none}
 .testa{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}#apri{display:none;margin:0;flex:none}
@@ -29,7 +30,8 @@ a.discord{display:block;margin-top:10px;text-align:center;padding:10px;border-ra
  <input type="search" id="cerca" placeholder="Cerca (es. Infernus, bar, Vice City)…">
  <div id="filtri"></div>
  <button class="btn" id="tutti">Accendi tutto</button><button class="btn" id="nessuno">Spegni tutto</button>
- <a class="discord" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener">💬 Entra nel Discord: guide e trucchi in italiano</a>
+ <a class="discord" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener">Entra nel Discord: guide e trucchi in italiano</a>
+ <div class="qrbox"><a href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener"><img src="qr-discord.png" alt="QR del Discord GTA 6 Italia" width="96" height="96"></a><div><a class="link" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener">discord.gg/fwnZbmVbs2</a><div class="sotto">Inquadra il QR o tocca il link</div></div></div>
 <div class="sotto" style="margin-top:8px;font-size:11px">Dati dei punti: gtadb.org e collaboratori, licenza CC BY 4.0.</div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -42,7 +44,8 @@ const ll=(x,y)=>map.unproject([x,y],NAT);
 const raggio=()=>Math.max(2,Math.min(7,1.2+map.getZoom()*1.3));
 const bordi=L.latLngBounds(ll(0,7900),ll(5775,0));
 L.tileLayer('tiles/{z}/{x}/{y}.jpg',{minZoom:0,maxZoom:7,maxNativeZoom:NAT,noWrap:true,bounds:bordi}).addTo(map);
-map.fitBounds(bordi);map.setMaxBounds(bordi.pad(.3));
+const isola=L.latLngBounds(ll(650,7250),ll(5150,650));
+map.fitBounds(isola,{paddingTopLeft:[innerWidth>600?290:6,innerWidth>600?6:80],paddingBottomRight:[6,6]});map.setMaxBounds(bordi.pad(.3));
 Promise.all([fetch('gruppi.json').then(r=>r.json()),fetch('punti.json').then(r=>r.json())]).then(([G,P])=>{
  const strati={},conta={};
  for(const g in G){strati[g]=L.layerGroup();conta[g]=0}
