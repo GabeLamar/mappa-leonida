@@ -1,0 +1,62 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mappa di Leonida – GTA 6 Italia</title>
+<meta name="description" content="La mappa interattiva di GTA 6 in italiano: oltre 7.000 punti, filtri, ricerca. Guide e trucchi nel Discord GTA 6 Italia.">
+<meta property="og:title" content="Mappa interattiva di Leonida – GTA 6 Italia"><meta property="og:description" content="Auto, armi, segreti, collezionabili: tutta Leonida su una mappa, in italiano."><meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B4%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--rosa:#ff2e93;--ciano:#00e5ff;--sfondo:#0d1020}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--sfondo);color:#fff;font-family:system-ui,sans-serif}
+#mappa{position:absolute;inset:0;background:#121826}
+.leaflet-container{background:#121826}
+#pannello{position:absolute;z-index:1000;top:10px;left:10px;width:270px;max-height:calc(100% - 20px);overflow:auto;background:rgba(13,16,32,.93);border:2px solid var(--rosa);border-radius:14px;box-shadow:0 0 22px rgba(255,46,147,.55);padding:12px}
+h1{margin:0 0 2px;font-size:19px;letter-spacing:.5px;background:linear-gradient(90deg,var(--rosa),#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sotto{font-size:12px;opacity:.75;margin-bottom:8px}
+input[type=search]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #3a4160;background:#161a30;color:#fff;margin-bottom:8px}
+.riga{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:14px;cursor:pointer;user-select:none}
+.riga .pall{width:12px;height:12px;border-radius:50%;flex:none}
+.riga .n{margin-left:auto;font-size:12px;opacity:.6}
+.btn{display:inline-block;margin:6px 4px 0 0;padding:6px 10px;border-radius:8px;background:#232846;color:#fff;border:0;font-size:12px;cursor:pointer}
+a.discord{display:block;margin-top:10px;text-align:center;padding:10px;border-radius:10px;background:linear-gradient(90deg,#5865f2,var(--rosa));color:#fff;font-weight:700;text-decoration:none}
+#chiudi{display:none}
+@media(max-width:600px){#pannello{width:calc(100% - 20px);max-height:46%}}
+.leaflet-popup-content-wrapper{background:#161a30;color:#fff;border:1px solid var(--rosa)}.leaflet-popup-tip{background:#161a30}
+</style></head><body>
+<div id="mappa"></div>
+<div id="pannello">
+ <h1>MAPPA DI LEONIDA</h1><div class="sotto">GTA 6 Italia · la mappa interattiva in italiano</div>
+ <input type="search" id="cerca" placeholder="Cerca (es. Infernus, bar, Vice City)…">
+ <div id="filtri"></div>
+ <button class="btn" id="tutti">Accendi tutto</button><button class="btn" id="nessuno">Spegni tutto</button>
+ <a class="discord" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener">💬 Entra nel Discord: guide e trucchi in italiano</a>
+<div class="sotto" style="margin-top:8px;font-size:11px">Dati dei punti: gtadb.org e collaboratori, licenza CC BY 4.0.</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const NAT=5;
+const map=L.map('mappa',{crs:L.CRS.Simple,minZoom:0,maxZoom:7,zoomSnap:.25,preferCanvas:true,attributionControl:false});
+const ll=(x,y)=>map.unproject([x,y],NAT);
+const bordi=L.latLngBounds(ll(0,7900),ll(5775,0));
+L.tileLayer('tiles/{z}/{x}/{y}.jpg',{minZoom:0,maxZoom:7,maxNativeZoom:NAT,noWrap:true,bounds:bordi}).addTo(map);
+map.fitBounds(bordi);map.setMaxBounds(bordi.pad(.3));
+Promise.all([fetch('gruppi.json').then(r=>r.json()),fetch('punti.json').then(r=>r.json())]).then(([G,P])=>{
+ const strati={},conta={};
+ for(const g in G){strati[g]=L.layerGroup();conta[g]=0}
+ const tutti=[];
+ P.forEach(([g,c,n,x,y])=>{conta[g]++;
+  const m=L.circleMarker(ll(x,y),{radius:5,color:'#000',weight:1,fillColor:G[g][1],fillOpacity:.95});
+  m.bindPopup(`<b>${n}</b><br><small>${G[g][0]}</small>`);m._t=(n+' '+c+' '+G[g][0]).toLowerCase();m._g=g;
+  strati[g].addLayer(m);tutti.push(m)});
+ const box=document.getElementById('filtri'),spunte={};
+ for(const g in G){const r=document.createElement('label');r.className='riga';
+  r.innerHTML=`<input type="checkbox"><span class="pall" style="background:${G[g][1]}"></span>${G[g][0]}<span class="n">${conta[g]}</span>`;
+  const cb=r.querySelector('input');cb.checked=!!G[g][2];spunte[g]=cb;
+  const ap=()=>cb.checked?strati[g].addTo(map):map.removeLayer(strati[g]);ap();cb.onchange=ap;box.appendChild(r)}
+ const imp=v=>{for(const g in spunte){spunte[g].checked=v;spunte[g].onchange()}};
+ document.getElementById('tutti').onclick=()=>imp(true);document.getElementById('nessuno').onclick=()=>imp(false);
+ document.getElementById('cerca').oninput=e=>{const q=e.target.value.trim().toLowerCase();if(q.length<3)return;
+  const t=tutti.filter(m=>m._t.includes(q));if(!t.length)return;
+  t.forEach(m=>{if(!map.hasLayer(strati[m._g]))strati[m._g].addTo(map),spunte[m._g].checked=true});
+  map.fitBounds(L.latLngBounds(t.map(m=>m.getLatLng())).pad(.3),{maxZoom:6});if(t.length<=3)t[0].openPopup()};
+});
+</script></body></html>
