@@ -18,22 +18,25 @@ input[type=search]{width:100%;padding:8px 10px;border-radius:8px;border:1px soli
 .riga .n{margin-left:auto;font-size:12px;opacity:.6}
 .btn{display:inline-block;margin:6px 4px 0 0;padding:6px 10px;border-radius:8px;background:#232846;color:#fff;border:0;font-size:12px;cursor:pointer}
 a.discord{display:block;margin-top:10px;text-align:center;padding:10px;border-radius:10px;background:linear-gradient(90deg,#5865f2,var(--rosa));color:#fff;font-weight:700;text-decoration:none}
-#chiudi{display:none}
-@media(max-width:600px){#pannello{width:calc(100% - 20px);max-height:46%}}
+.testa{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}#apri{display:none;margin:0;flex:none}
+.chiuso #corpo{display:none}
+@media(max-width:600px){#pannello{width:calc(100% - 20px);max-height:60%;padding:8px 10px}#apri{display:block}h1{font-size:16px}.sotto{font-size:11px}}
 .leaflet-popup-content-wrapper{background:#161a30;color:#fff;border:1px solid var(--rosa)}.leaflet-popup-tip{background:#161a30}
 </style></head><body>
 <div id="mappa"></div>
 <div id="pannello">
- <h1>MAPPA DI LEONIDA</h1><div class="sotto">GTA 6 Italia · la mappa interattiva in italiano</div>
+ <div class="testa"><div><h1>MAPPA DI LEONIDA</h1><div class="sotto">GTA 6 Italia · mappa interattiva in italiano</div></div><button id="apri" class="btn" aria-label="Apri o chiudi i filtri">Filtri ▾</button></div><div id="corpo">
  <input type="search" id="cerca" placeholder="Cerca (es. Infernus, bar, Vice City)…">
  <div id="filtri"></div>
  <button class="btn" id="tutti">Accendi tutto</button><button class="btn" id="nessuno">Spegni tutto</button>
  <a class="discord" href="https://discord.gg/fwnZbmVbs2" target="_blank" rel="noopener">💬 Entra nel Discord: guide e trucchi in italiano</a>
 <div class="sotto" style="margin-top:8px;font-size:11px">Dati dei punti: gtadb.org e collaboratori, licenza CC BY 4.0.</div>
-</div>
+</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const NAT=5;
+const pan=document.getElementById('pannello');if(innerWidth<=600)pan.classList.add('chiuso');
+document.getElementById('apri').onclick=()=>{pan.classList.toggle('chiuso');document.getElementById('apri').textContent=pan.classList.contains('chiuso')?'Filtri ▾':'Chiudi ▴'};
 const map=L.map('mappa',{crs:L.CRS.Simple,minZoom:0,maxZoom:7,zoomSnap:.25,preferCanvas:true,attributionControl:false});
 const ll=(x,y)=>map.unproject([x,y],NAT);
 const bordi=L.latLngBounds(ll(0,7900),ll(5775,0));
