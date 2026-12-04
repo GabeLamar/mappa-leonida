@@ -1,0 +1,44 @@
+name: Controllo segnalazioni
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+  contents: read
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const { valuta, VICINO } = require('./.github/scripts/controlla.js');
+            const issue = context.payload.issue;
+            const { owner, repo } = context.repo;
+            const punti = JSON.parse(fs.readFileSync('punti.json', 'utf8')).map(p => [p[2], p[3], p[4]]);
+            const testo = (issue.title || '') + '\n' + (issue.body || '');
+            let r = valuta(issue.body || '', punti);
+            // troppe segnalazioni dalla stessa persona in un giorno
+            if (r.esito === 'tieni') {
+              const ieri = new Date(Date.now() - 86400000).toISOString();
+              const sue = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'all', creator: issue.user.login, since: ieri, per_page: 100 });
+              if (sue.length > 8) r = { esito: 'chiudi', etichetta: 'spam', motivo: 'Troppe segnalazioni in poco tempo: riprova domani.' };
+            }
+            const aggiungi = async (nome, colore) => {
+              try { await github.rest.issues.createLabel({ owner, repo, name: nome, color: colore }); } catch (e) {}
+            };
+            const colori = { 'da-verificare': 'fbca04', 'gia-presente': '0e8a16', 'non-valida': 'cccccc', 'spam': 'd73a4a', 'segnalata-piu-volte': '1d76db' };
+            await aggiungi(r.etichetta, colori[r.etichetta]);
+            const etichette = [r.etichetta];
+            if (r.esito === 'tieni') {
+              // altre segnalazioni aperte nello stesso posto da persone diverse = più affidabile
+              const aperte = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', labels: 'da-verificare', per_page: 100 });
+              const vicine = aperte.filter(i => i.number !== issue.number && i.user.login !== issue.user.login && (() => {
+                const m = (i.body || '').match(/(-?\d+)\s*[,;]\s*(-?\d+)/); return m && Math.hypot(+m[1] - r.c.x, +m[2] - r.c.y) <= VICINO; })());
+              if (vicine.length) { await aggiungi('segnalata-piu-volte', colori['segnalata-piu-volte']); etichette.push('segnalata-piu-volte'); }
+            }
+            await github.rest.issues.addLabels({ owner, repo, issue_number: issue.number, labels: etichette });
+            await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: r.motivo });
+            if (r.esito === 'chiudi') await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'not_planned' });
